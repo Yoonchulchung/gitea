@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"gitea.dev/company"
 	audit_model "gitea.dev/models/audit"
 	"gitea.dev/models/db"
 	db_install "gitea.dev/models/db/install"
@@ -398,6 +399,8 @@ func fillInstallConfig(ctx *context.Context, envs []string, form *forms.InstallF
 		}
 		cfg.Section("security").Key("SECRET_KEY").SetValue(secretKey)
 	}
+
+	company.FillInstallConfig(cfg, ctx.Req.PostForm)
 
 	setting.EnvironmentToConfig(cfg, envs)
 	fillInstallConfigCleanUp(cfg)

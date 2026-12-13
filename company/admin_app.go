@@ -282,6 +282,7 @@ func AdminAppLogs(ctx *context.Context) {
 	// list would make it say "how many of the lines I am showing are errors",
 	// which is always all of them.
 	errorCount := len(ErrorLines(lines))
+	ctx.Data["LogFinding"] = explainedFailure(lines)
 	lines = FilterLines(lines, view)
 	ctx.Data["LogView"] = view
 	ctx.Data["ErrorCount"] = errorCount

@@ -152,7 +152,12 @@ var failureHints = []struct {
 }{
 	{regexp.MustCompile(`unable to open database file|attempt to write a readonly database`), "company.app.finding.database_path", "company.app.finding.database_path.admin"},
 	{regexp.MustCompile(`\[Errno 30\] Read-only file system`), "company.app.finding.read_only", ""},
+	// No path after it: the sandbox refused a network socket, not a file.
+	{regexp.MustCompile(`\[Errno 13\] Permission denied(?:$|[^:])`), "company.app.finding.network_blocked", ""},
 	{regexp.MustCompile(`^PermissionError: \[Errno 13\]`), "company.app.finding.permission", ""},
+	{regexp.MustCompile(`\[Errno 16\]`), "company.app.finding.errno_busy", ""},
+	{regexp.MustCompile(`\[Errno 24\]`), "company.app.finding.errno_open_files", ""},
+	{regexp.MustCompile(`\[Errno 28\]`), "company.app.finding.errno_no_space", ""},
 	{regexp.MustCompile(`^ModuleNotFoundError: No module named '([^'.]+)`), "company.app.finding.missing_module", ""},
 	{regexp.MustCompile(`requires "([^"]+)" to be installed`), "company.app.finding.missing_package", ""}, // FastAPI forms without python-multipart
 	{regexp.MustCompile(`^(?:SyntaxError|IndentationError|TabError)\b`), "company.app.finding.syntax", ""},
@@ -221,6 +226,15 @@ func FindFailure(lines []LogLine) *LogFinding {
 		}
 	}
 	return last
+}
+
+// explainedFailure is the log's most recent failure when the platform can say
+// what it means; an app that stays up after one is never shown it otherwise.
+func explainedFailure(lines []LogLine) *LogFinding {
+	if f := FindFailure(lines); f != nil && f.Hint != "" {
+		return f
+	}
+	return nil
 }
 
 func newLogFinding(exception string, frames []tracebackFrameInfo, at int64) *LogFinding {

@@ -1,0 +1,35 @@
+<details class="optional field">
+	<summary class="right-content tw-py-2">{{ctx.Locale.Tr "company.install.title"}}</summary>
+	<p class="center">{{ctx.Locale.Tr "company.install.desc"}}</p>
+	{{range $field := .}}
+		{{if eq $field.Kind "bool"}}
+			<div class="inline field">
+				<div class="ui checkbox">
+					<label data-tooltip-content="{{ctx.Locale.Tr $field.Help}}">{{ctx.Locale.Tr $field.Label}}</label>
+					<input name="{{$field.Name}}" type="checkbox" {{if $field.Checked}}checked{{end}}>
+				</div>
+			</div>
+		{{else if eq $field.Kind "choice"}}
+			<div class="inline field">
+				<label>{{ctx.Locale.Tr $field.Label}}</label>
+				<div class="ui selection dropdown">
+					<input type="hidden" name="{{$field.Name}}" value="{{$field.Value}}">
+					<div class="text">{{ctx.Locale.Tr (printf "%s.%s" $field.Label $field.Value)}}</div>
+					{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+					<div class="menu">
+						{{range $choice := $field.Choices}}
+							<div class="item" data-value="{{$choice}}">{{ctx.Locale.Tr (printf "%s.%s" $field.Label $choice)}}</div>
+						{{end}}
+					</div>
+				</div>
+				<span class="help">{{ctx.Locale.Tr $field.Help}}</span>
+			</div>
+		{{else}}
+			<div class="inline field">
+				<label for="{{$field.Name}}">{{ctx.Locale.Tr $field.Label}}</label>
+				<input id="{{$field.Name}}" name="{{$field.Name}}" {{if eq $field.Kind "url"}}type="url" placeholder="https://"{{end}} value="{{$field.Value}}">
+				<span class="help">{{ctx.Locale.Tr $field.Help}}</span>
+			</div>
+		{{end}}
+	{{end}}
+</details>

@@ -8,6 +8,7 @@ import (
 	"html"
 	"net/http"
 
+	"gitea.dev/company"
 	"gitea.dev/modules/public"
 	"gitea.dev/modules/setting"
 	"gitea.dev/modules/web"
@@ -27,8 +28,8 @@ func Routes() *web.Router {
 	r := web.NewRouter()
 	r.AfterRouting(common.MustInitSessioner(), installContexter())
 
-	r.Get("/", Install) // it must be on the root, because the "install.js" use the window.location to replace the "localhost" AppURL
-	r.Post("/", web.Bind[*forms.InstallForm](), SubmitInstall)
+	r.Get("/", company.SetInstallData, Install) // it must be on the root, because the "install.js" use the window.location to replace the "localhost" AppURL
+	r.Post("/", web.Bind[*forms.InstallForm](), company.SetInstallData, SubmitInstall)
 	r.Get("/post-install", InstallDone)
 
 	r.Get("/-/web-theme/list", misc.WebThemeList)

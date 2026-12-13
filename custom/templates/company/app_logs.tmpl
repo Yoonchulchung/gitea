@@ -48,6 +48,7 @@
 			{{if .Truncated}}
 				<div class="ui warning message tw-mt-2">{{ctx.Locale.Tr "company.logs.truncated"}}</div>
 			{{end}}
+			{{template "company/log_finding" .}}
 		</div>
 
 		<div class="ui segment">

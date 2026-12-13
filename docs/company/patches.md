@@ -63,3 +63,6 @@ cup of tea" suffix in page titles — set to a real, non-empty product name
 rather than blank, since `go-ini`'s `MustString` can't tell "explicitly
 blank" from "absent" apart and would've silently kept the default either
 way, which would've needed a core patch to work around.
+| `routers/install/routes.go` | `company.SetInstallData` inserted ahead of `Install` and `SubmitInstall` on `/` | Supplies the install page's company platform inputs, refilled with what was posted when the page comes back with an error | done |
+| `routers/install/install.go` | `company.FillInstallConfig(cfg, ctx.Req.PostForm)` in `fillInstallConfig`, before the last `EnvironmentToConfig` | Writes those answers to `[company]` in the new app.ini; environment variables still win, as they do for every other install field | done |
+| `templates/install.tmpl` | Full `custom/` override adding one `{{template "company/install_settings"}}` line after the "Server and other services" section | The operator writing app.ini through the install page decides the platform's outbound and exposure switches there too, instead of editing the file afterwards. A full copy because the stock template must keep rendering where `custom/` is absent (`routers/install` tests) | done |

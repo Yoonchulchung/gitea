@@ -425,6 +425,7 @@ func AppLogs(ctx *context.Context) {
 
 	view := logView(ctx)
 	errorCount := len(ErrorLines(lines))
+	ctx.Data["LogFinding"] = explainedFailure(lines)
 	lines = FilterLines(lines, view)
 
 	ctx.Data["Title"] = ctx.Locale.TrString("company.title.app_logs")

@@ -84,6 +84,8 @@ func TestDynamicTrKeysComeFromOurOwnVocabulary(t *testing.T) {
 		"$req.Status.Key":        true, // ApprovalStatus.Key: a constant set
 		"$.RestoreLabel":         true, // data_snapshot_rows: constant keys from its two callers
 		"$.RestoreConfirm":       true,
+		"$field.Label":           true, // InstallSettingField: built from companyConfigKeys, never from the form
+		"$field.Help":            true,
 	}
 	for _, path := range companyTemplateRoots(t) {
 		body, err := os.ReadFile(path)

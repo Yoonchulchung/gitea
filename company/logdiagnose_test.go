@@ -163,6 +163,9 @@ func TestFindFailureHints(t *testing.T) {
 		{"environment variable", `    url = os.environ["ERP_URL"]`, "KeyError: 'ERP_URL'", "company.app.finding.missing_env", "ERP_URL"},
 		{"a dict of its own", `    row = cache["x"]`, "KeyError: 'x'", "", ""},
 		{"syntax", "    def f(", "SyntaxError: '(' was never closed", "company.app.finding.syntax", ""},
+		{"socket refused by the sandbox", "    conn.bind()", "ldap3.core.exceptions.LDAPSocketOpenError: socket connection error while opening: [Errno 13] Permission denied", "company.app.finding.network_blocked", ""},
+		{"file permission", "    open(p)", "PermissionError: [Errno 13] Permission denied: '/etc/shadow'", "company.app.finding.permission", ""},
+		{"busy mount point", "    shutil.rmtree(d)", "OSError: [Errno 16] Device or resource busy: '/tmp'", "company.app.finding.errno_busy", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

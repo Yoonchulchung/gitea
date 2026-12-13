@@ -1,0 +1,8 @@
+{{with .LogFinding}}
+	<div class="ui warning message tw-mt-2">
+		<div class="header">{{ctx.Locale.Tr "company.logs.latest_failure"}}{{if gt .Repeats 1}} · {{ctx.Locale.Tr "company.app.finding.repeats" .Repeats}}{{end}}</div>
+		<div class="tw-mt-1">{{if .HintArg}}{{ctx.Locale.Tr .Hint .HintArg}}{{else}}{{ctx.Locale.Tr .Hint}}{{end}}</div>
+		{{if .File}}<div class="tw-text-13 tw-mt-1">{{ctx.Locale.Tr "company.app.finding.where" (printf "%s:%d" .File .Line)}}{{if .Func}} · {{.Func}}{{end}}</div>{{end}}
+		<code class="tw-break-anywhere">{{.Exception}}</code>
+	</div>
+{{end}}
