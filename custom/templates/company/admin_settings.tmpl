@@ -72,6 +72,7 @@
 						<input id="network_approval" type="checkbox" name="network_approval" value="true" {{if .NetworkApproval}}checked{{end}} {{if .ApprovalEveryDeploy}}disabled{{end}}>
 						<label for="network_approval">{{ctx.Locale.Tr "company.adminsettings.approval_network"}}</label>
 					</div>
+					<div class="company-setting-help">{{ctx.Locale.Tr "company.adminsettings.approval_network_help"}}</div>
 				</div>
 				<p class="text-grey tw-text-12 tw-mt-2">{{ctx.Locale.Tr "company.adminsettings.approval_other_note"}}</p>
 

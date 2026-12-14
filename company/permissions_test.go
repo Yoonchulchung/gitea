@@ -397,6 +397,21 @@ func TestOutboundRulesCanBeAddedReplacedAndWithdrawn(t *testing.T) {
 	assert.Equal(t, NetworkOpen, open.Network.Mode)
 }
 
+// A host used while outbound needs no approval widens its rule, never narrows it.
+func TestGrantOutboundAddsMethods(t *testing.T) {
+	s := AppSettings{Network: AppNetwork{Mode: NetworkNone}}
+	grantOutbound("erp.internal", "GET")(&s)
+	assert.Equal(t, NetworkBroker, s.Network.Mode)
+	grantOutbound("ERP.internal", "POST")(&s)
+	grantOutbound("erp.internal", "GET")(&s)
+	require.Len(t, s.Network.Allow, 1)
+	assert.Equal(t, []string{"GET", "POST"}, s.Network.Allow[0].Methods)
+
+	s.Network.Allow = []AppNetworkRule{{Host: "any.internal"}}
+	grantOutbound("any.internal", outboundTCP)(&s)
+	assert.Empty(t, s.Network.Allow[0].Methods, "every HTTP method stays allowed")
+}
+
 // A scheme, a path or a wildcard would be ignored by the broker while reading
 // on the admin screen as though it had been applied.
 func TestOutboundHostMustBeAHostname(t *testing.T) {

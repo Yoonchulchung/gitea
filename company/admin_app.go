@@ -249,6 +249,7 @@ func AdminApp(ctx *context.Context) {
 		ctx.Data["CopyName"] = repo.Name + "-copy"
 	}
 	ctx.Data["DeployApprovalOff"] = currentDeployApprovalPolicy(ctx).WaivedBy != nil
+	ctx.Data["OutboundFree"] = freeOutboundGrantor(ctx) != nil
 	ctx.HTML(http.StatusOK, tplAdminApp)
 }
 
@@ -529,10 +530,14 @@ func AdminSetNetwork(ctx *context.Context) {
 	if err != nil {
 		ctx.Flash.Error(AdminErrorL(ctx.Locale, err))
 	} else {
-		// Inbound and download take effect on the next request; outbound is
-		// read when the app starts, so only it needs a restart.
-		if what == "outbound-add" || what == "outbound-remove" {
-			note += " " + ctx.Locale.TrString("company.flash.policy_restart_note")
+		// The broker reads policy per request, but an app started without
+		// outbound has none and no network to reach it with.
+		if what == "outbound-add" && IsAppRunning(owner, repo) && !brokerRunning(owner, repo) {
+			if err := RestartApp(owner, repo, true); err != nil {
+				note += " " + ctx.Locale.TrString("company.flash.policy_restart_note")
+			} else {
+				note += " " + ctx.Locale.TrString("company.flash.policy_restarted")
+			}
 		}
 		ctx.Flash.Success(ctx.Locale.TrString("company.flash.policy_changed") + note)
 	}

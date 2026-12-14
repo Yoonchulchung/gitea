@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	user_model "gitea.dev/models/user"
+	"gitea.dev/modules/graceful"
 	"gitea.dev/modules/log"
 )
 
@@ -62,6 +64,11 @@ type appBroker struct {
 	tunnelsMu sync.Mutex
 	tunnels   map[net.Conn]struct{}
 	closed    bool
+
+	// Hosts and methods already being added to the allowlist, so a busy app
+	// does not commit one per request while the first commit lands.
+	grantedMu sync.Mutex
+	granted   map[string]bool
 }
 
 var (
@@ -87,7 +94,7 @@ func startBroker(owner, repo string, p appPaths) error {
 	// wider than it has to be.
 	_ = os.Chmod(socket, 0o600)
 
-	b := &appBroker{owner: owner, repo: repo, tunnels: map[net.Conn]struct{}{}}
+	b := &appBroker{owner: owner, repo: repo, tunnels: map[net.Conn]struct{}{}, granted: map[string]bool{}}
 	b.server = &http.Server{
 		Handler:           http.HandlerFunc(b.serve),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -104,6 +111,12 @@ func startBroker(owner, repo string, p appPaths) error {
 		}
 	}()
 	return nil
+}
+
+func brokerRunning(owner, repo string) bool {
+	brokersMu.Lock()
+	defer brokersMu.Unlock()
+	return brokers[appKey(owner, repo)] != nil
 }
 
 // stopBroker shuts one app's listener down with its app.
@@ -155,7 +168,7 @@ func (b *appBroker) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	// Policy is read per request, not captured at listener start, so an
 	// admin's change applies to the next call rather than the next restart.
-	if !outboundRuleFor(SettingsFor(b.owner, b.repo), host, port, r.Method, r.URL.Path) {
+	if !b.allowed(r, host, port, r.Method, r.URL.Path) {
 		b.audit(r.Method, target, http.StatusForbidden, 0, "refused by policy")
 		http.Error(w, "the platform's outbound policy does not allow "+r.Method+" "+target+
 			"; an administrator can approve it on the app's admin page", http.StatusForbidden)
@@ -224,6 +237,54 @@ func copyBrokerHeaders(dst, src http.Header) {
 			dst[name] = values
 		}
 	}
+}
+
+// allowed reports whether the app may make this call: by its own policy, or
+// because outbound hosts need no approval right now, in which case the host
+// is added to its allowlist as though an administrator had added it.
+func (b *appBroker) allowed(r *http.Request, host string, port int, method, path string) bool {
+	if outboundRuleFor(SettingsFor(b.owner, b.repo), host, port, method, path) {
+		return true
+	}
+	grantor := freeOutboundGrantor(r.Context())
+	if grantor == nil {
+		return false
+	}
+	ruleHost := host
+	if port != 443 {
+		ruleHost = net.JoinHostPort(host, strconv.Itoa(port))
+	}
+	ruleMethod := method
+	if method == http.MethodConnect {
+		ruleMethod = outboundTCP
+	}
+	b.recordFreeOutbound(grantor, ruleHost, ruleMethod)
+	return true
+}
+
+func (b *appBroker) recordFreeOutbound(grantor *user_model.User, host, method string) {
+	key := strings.ToLower(host) + " " + method
+	b.grantedMu.Lock()
+	if b.granted[key] {
+		b.grantedMu.Unlock()
+		return
+	}
+	b.granted[key] = true
+	b.grantedMu.Unlock()
+
+	go func() {
+		ctx := graceful.GetManager().ShutdownContext()
+		err := SetAppNetworkPolicy(ctx, grantor, b.owner, b.repo,
+			"allow outbound to "+host+" ("+method+"), used while outbound needed no approval", grantOutbound(host, method))
+		if err != nil {
+			log.Error("company: %s/%s: adding %s %s to the outbound allowlist: %v", b.owner, b.repo, method, host, err)
+			b.grantedMu.Lock()
+			delete(b.granted, key) // tried again on the next call
+			b.grantedMu.Unlock()
+			return
+		}
+		log.Info("company: %s/%s: outbound %s %s used without approval, now allowed", b.owner, b.repo, method, host)
+	}()
 }
 
 // outboundRuleFor reports whether policy allows this call.

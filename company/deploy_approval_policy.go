@@ -70,6 +70,21 @@ func packagesNeedApproval(ctx context.Context) bool {
 	return p.WaivedBy == nil || p.PackageApproval
 }
 
+// freeOutboundGrantor is the administrator in whose name an app may reach any
+// host, or nil while outbound hosts need approval. Each host reached then joins
+// the app's allowlist (recordFreeOutbound), so it stays open, and can be
+// withdrawn, once approval is back on.
+func freeOutboundGrantor(ctx context.Context) *user_model.User {
+	if !platformRunning.Load() {
+		return nil
+	}
+	p := currentDeployApprovalPolicy(ctx)
+	if p.NetworkApproval {
+		return nil
+	}
+	return p.WaivedBy
+}
+
 // needsApproval reports whether a deploy request has to wait for an
 // administrator. Kinds other than packages and outbound hosts widen what an
 // app may do in ways this policy was never asked to waive.

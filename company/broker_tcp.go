@@ -41,7 +41,7 @@ func (b *appBroker) tunnel(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the platform blocks "+target+" for every app ("+entry+"); it cannot be approved per app", http.StatusForbidden)
 		return
 	}
-	if !outboundRuleFor(SettingsFor(b.owner, b.repo), host, port, r.Method, "") {
+	if !b.allowed(r, host, port, r.Method, "") {
 		b.audit(r.Method, target, http.StatusForbidden, 0, "refused by policy")
 		http.Error(w, "the platform's outbound policy does not allow a TCP connection to "+target+
 			"; an administrator can approve it on the app's admin page", http.StatusForbidden)

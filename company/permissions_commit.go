@@ -530,6 +530,28 @@ func addOutbound(host string, methods []string) func(*AppSettings) {
 	}
 }
 
+// grantOutbound allows one more method to a host, keeping what the host was
+// already allowed.
+func grantOutbound(host, method string) func(*AppSettings) {
+	return func(s *AppSettings) {
+		if s.Network.Mode != NetworkOpen {
+			s.Network.Mode = NetworkBroker
+		}
+		for i, rule := range s.Network.Allow {
+			if !strings.EqualFold(rule.Host, host) {
+				continue
+			}
+			// No methods, only ever written by hand, allows every HTTP method; adding one would narrow it.
+			if len(rule.Methods) == 0 || containsFold(rule.Methods, method) {
+				return
+			}
+			s.Network.Allow[i].Methods = append(s.Network.Allow[i].Methods, method)
+			return
+		}
+		s.Network.Allow = append(s.Network.Allow, AppNetworkRule{Host: host, Methods: []string{method}})
+	}
+}
+
 // removeOutbound withdraws one host, and closes the app's network entirely
 // when it was the last one — leaving broker mode with an empty list would
 // read on the admin screen as "outbound is on" while nothing is reachable.

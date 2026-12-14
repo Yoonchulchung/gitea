@@ -382,6 +382,9 @@ func (s *appSupervisor) startLocked(settings AppSettings, appEnv map[string]stri
 		return err
 	}
 
+	if settings.Network.Mode == NetworkNone && freeOutboundGrantor(context.Background()) != nil {
+		settings.Network.Mode = NetworkBroker // the broker lets anything through and records it
+	}
 	rootPath := s.rootPath
 	if rootPath == "" {
 		rootPath = "/apps/" + s.owner + "/" + s.repo
